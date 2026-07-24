@@ -1,0 +1,10 @@
+id,tab,case_num,description,task_type,input_types,baselines,notes
+g1,TI2V,1,Subject talks while a woman stands still behind him.,TI2V,ref_image,VACE;Bernini;OmniWeaving,Single subject reference
+g3,TI2V,2,Woman speaks to the camera over a new background.,TI2V,ref_image+bg_image,VACE;Bernini;OmniWeaving,Subject + background references
+g28,TI2V,3,Man walks from porch to courtyard stopping to talk (first & last frame).,I2V,first_frame+last_frame,VACE;Bernini;OmniWeaving,Keyframe interpolation
+g55,TV2V,1,Replace the background with a dynamic ancient Roman forum.,TV2V,source_video,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Background replacement
+g62,TV2V,2,Turn the entire bread loaf into a miniature lush forest.,TV2V,source_video,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Material/object transformation
+g73,TV2V,3,Overlay a tracked dark-green backpack onto the walking person.,TV2V,source_video,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Object addition with tracking
+g40,TIV2V,1,Add the reference scarf around the person's neck.,TIV2V,source_video+ref_image,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Reference-guided object addition
+g42,TIV2V,2,Replace the girl's orange cloth with a Chinese Mamianqun skirt.,TIV2V,source_video+ref_image,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Reference-guided garment replacement
+g37,TIV2V,3,Replace the background with the scene in the reference image.,TIV2V,source_video+ref_image,VACE;Bernini;Kiwi-Edit;OmniVideo2;OmniWeaving,Reference-guided background swap

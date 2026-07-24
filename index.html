@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MoRoute: Dynamic Routing for In-Context Multimodal Video Generation.">
+  <title>MoRoute: Dynamic Routing for In-Context Multimodal Video Generation</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f7f8fa;
+      --bg-accent: #eef2f8;
+      --ink: #1a1a1a;
+      --ink-soft: #4a4f57;
+      --muted: #8a9099;
+      --line: #e4e7ec;
+      --brand: #1f5fbf;
+      --brand-soft: #eaf1fb;
+      --best: #a9d18e;
+      --sbest: #e2efda;
+      --radius: 14px;
+      --maxw: 1080px;
+      --serif: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      --mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    body {
+      margin: 0;
+      font-family: var(--serif);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; display: block; }
+
+    /* ---------- top nav ---------- */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: saturate(180%) blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .navbar-inner {
+      max-width: var(--maxw); margin: 0 auto;
+      padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .navbar .brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sans); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+    .navbar .brand-logo { width: 26px; height: 26px; border-radius: 6px; }
+    .navbar nav { display: flex; gap: 22px; font-size: 0.92rem; }
+    .navbar nav a { color: var(--ink-soft); }
+    .navbar nav a:hover { color: var(--brand); text-decoration: none; }
+
+    /* ---------- hero ---------- */
+    .hero { max-width: var(--maxw); margin: 0 auto; padding: 56px 24px 24px; text-align: center; }
+    .hero .venue {
+      display: inline-block; font-family: var(--sans); font-size: 0.85rem; font-weight: 500;
+      color: var(--brand); background: var(--brand-soft);
+      padding: 4px 14px; border-radius: 999px; margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-family: var(--sans); font-weight: 700;
+      font-size: clamp(1.7rem, 4vw, 2.7rem); line-height: 1.2;
+      margin: 0 auto 22px; max-width: 900px; color: var(--ink);
+    }
+    .authors { font-size: 1.05rem; margin: 0 auto 6px; max-width: 800px; color: var(--ink); }
+    .authors a { color: var(--ink); border-bottom: 1px solid transparent; }
+    .authors a:hover { color: var(--brand); text-decoration: none; }
+    .affiliation { font-size: 1rem; color: var(--ink-soft); margin: 0 0 26px; }
+    .affiliation sup { color: var(--brand); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--sans); font-size: 0.95rem; font-weight: 500;
+      padding: 10px 20px; border-radius: 999px;
+      background: #1f2429; color: #fff; border: 1px solid #1f2429;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .btn:hover { background: #000; text-decoration: none; transform: translateY(-1px); }
+    .btn.disabled { background: #eef0f3; color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+    .btn.disabled:hover { transform: none; background: #eef0f3; }
+    .btn .ico { font-size: 1.05rem; line-height: 1; }
+
+    /* ---------- section shells ---------- */
+    section.block { padding: 44px 0; }
+    section.block.soft { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .inner { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+    .inner.narrow { max-width: 820px; }
+    h2.section-title {
+      font-family: var(--sans); font-weight: 700; text-align: center;
+      font-size: 1.75rem; margin: 0 0 8px; color: var(--ink);
+    }
+    .section-sub { text-align: center; color: var(--ink-soft); font-size: 1rem; margin: 0 auto 30px; max-width: 640px; }
+    .lead { font-size: 1.06rem; color: var(--ink); text-align: justify; }
+    .lead + .lead { margin-top: 14px; }
+
+    figure { margin: 0; }
+    figure.wide { margin: 8px auto 0; }
+    figure.wide img { margin: 0 auto; border-radius: 10px; }
+    figcaption { font-size: 0.88rem; color: var(--muted); text-align: center; margin-top: 12px; padding: 0 8px; }
+    figcaption b { color: var(--ink-soft); }
+    .framed img { border: 1px solid var(--line); background: #fff; padding: 10px; }
+
+    /* ---------- demo video ---------- */
+    .demo-video { width: 100%; max-width: 960px; margin: 0 auto; display: block; aspect-ratio: 16 / 9; background: var(--bg-soft); border-radius: 12px; }
+
+    /* ---------- motivation split ---------- */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; }
+    .split .txt h3 { font-family: var(--sans); font-size: 1.3rem; margin: 0 0 12px; }
+
+    /* ---------- method feature cards ---------- */
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 22px 20px; transition: box-shadow .18s ease, transform .18s ease;
+    }
+    .card:hover { box-shadow: 0 8px 26px rgba(20,30,50,.08); transform: translateY(-2px); }
+    .card .idx { font-family: var(--mono); font-size: 0.85rem; color: var(--brand); font-weight: 500; }
+    .card h3 { font-family: var(--sans); font-size: 1.08rem; margin: 8px 0 8px; }
+    .card p { font-size: 0.95rem; color: var(--ink-soft); margin: 0; }
+
+    .paired { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; margin-top: 8px; }
+    .paired figure img { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+
+    /* ---------- metrics ---------- */
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+    .metric {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px 16px; text-align: center;
+    }
+    .metric .name { font-family: var(--sans); font-size: 0.82rem; color: var(--muted); margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .metric strong { font-family: var(--sans); font-size: 2rem; color: var(--brand); display: block; line-height: 1.1; }
+    .metric span { font-size: 0.85rem; color: var(--ink-soft); }
+
+    /* ---------- table ---------- */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+    thead th {
+      font-family: var(--sans); background: var(--bg-accent); color: var(--ink);
+      padding: 12px 14px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    thead th:first-child, tbody td:first-child { text-align: left; }
+    tbody td { padding: 11px 14px; text-align: center; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.ours td { background: var(--brand-soft); color: var(--ink); font-weight: 600; }
+    .gain { color: #1f8a4c; font-weight: 600; }
+
+    /* ---------- gallery tabs ---------- */
+    .tabs { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+    .tab {
+      font-family: var(--sans); font-size: 0.92rem; font-weight: 500;
+      padding: 8px 20px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--line); background: #fff; color: var(--ink-soft); transition: all .15s ease;
+    }
+    .tab:hover { border-color: var(--brand); color: var(--brand); }
+    .tab.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .panel { display: none; flex-direction: column; gap: 20px; }
+    .panel.active { display: flex; }
+    .panel figure img { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    /* qualitative gallery: video comparison rows */
+    .gcase { margin-bottom: 8px; }
+    .gcase + .gcase { border-top: 1px solid var(--line); padding-top: 22px; }
+    .gcase-title { font-size: 0.92rem; color: var(--ink); margin: 0 0 12px; line-height: 1.45; }
+    .gcase-title .gnum { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 0.76rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
+    .gcase-title .gtag { font-weight: 700; color: var(--brand); }
+    .gcmp { display: flex; gap: 16px; align-items: flex-start; }
+    .ginputs { flex: 0 0 180px; display: flex; flex-direction: column; gap: 10px; }
+    .gouts { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    #ti2v .gouts { grid-template-columns: repeat(2, 1fr); }
+    .gcmp .gtile { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    .gcmp .gtile video, .gcmp .gtile img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #000; border-radius: 8px; border: 1px solid var(--line); }
+    .gcmp .gtile figcaption { text-align: center; font-size: 0.74rem; color: var(--ink-soft); font-weight: 600; }
+    .gcmp .gtile.ginput video, .gcmp .gtile.ginput img { border-color: #94a3b8; }
+    .gcmp .gtile.ginput figcaption { color: var(--muted); }
+    .gcmp .gtile.gours video { border: 2px solid var(--brand); }
+    .gcmp .gtile.gours figcaption { color: var(--brand); }
+    @media (max-width: 760px) { .gcmp { flex-direction: column; } .ginputs { flex: none; width: 100%; flex-direction: row; } .gouts { grid-template-columns: repeat(2, 1fr); } }
+    .gzoom { cursor: zoom-in; }
+
+    /* ---------- citation ---------- */
+    pre.bibtex {
+      background: #1b2027; color: #e6edf3; border-radius: var(--radius);
+      padding: 20px 22px; overflow-x: auto; font-family: var(--mono);
+      font-size: 0.86rem; line-height: 1.55; margin: 0;
+    }
+
+    /* ---------- footer ---------- */
+    footer.site {
+      border-top: 1px solid var(--line); padding: 28px 24px; text-align: center;
+      color: var(--muted); font-size: 0.9rem;
+    }
+    footer.site a { color: var(--ink-soft); }
+
+    /* ---------- teaser video grid ---------- */
+    .tgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .tcard {
+      background: #fff; border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      transition: box-shadow .18s ease, transform .18s ease;
+    }
+    .tcard:hover { box-shadow: 0 10px 26px rgba(20,30,50,.12); transform: translateY(-2px); }
+    .tcard-head { font-family: var(--sans); font-weight: 700; font-size: 0.95rem; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .tnum { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); font-size: 0.8rem; font-family: var(--mono); flex: none; }
+    .tcard-cond { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+    .chip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; font-family: var(--mono); font-size: 0.72rem; font-weight: 600; color: #fff; flex: none; }
+    .chip-t { background: #6b7280; }
+    .chip-i { background: #3b82f6; }
+    .chip-v { background: #f59e0b; }
+    .cap { font-size: 0.78rem; color: var(--ink-soft); line-height: 1.3; flex: 1 1 110px; min-width: 90px; }
+    .cond-img, .cond-vid { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); flex: none; background: #000; }
+    .cond-img, .cond-vid { cursor: zoom-in; transition: transform .15s ease, border-color .15s ease; }
+    .cond-img:hover, .cond-vid:hover { transform: scale(1.12); border-color: var(--brand); }
+    /* lightbox for enlarging input conditions */
+    #zoom { position: fixed; inset: 0; z-index: 999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.85); padding: 4vh 4vw; cursor: zoom-out; }
+    #zoom.open { display: flex; }
+    #zoom .zoom-body { display: flex; align-items: center; justify-content: center; }
+    #zoom img, #zoom video { max-width: 92vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #000; }
+    #zoom .zoom-close { position: fixed; top: 16px; right: 24px; color: #fff; font-size: 34px; line-height: 1; cursor: pointer; opacity: .85; }
+    #zoom .zoom-close:hover { opacity: 1; }
+    .tarrow { text-align: center; color: var(--muted); font-size: 1rem; line-height: 1; }
+    .tout { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: #000; border: 1px solid var(--line); }
+    @media (max-width: 900px) { .tgrid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .tgrid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 780px) {
+      .navbar nav { display: none; }
+      .split, .cards, .paired, .metrics { grid-template-columns: 1fr; }
+      section.block { padding: 34px 0; }
+    }
+  </style>
+</head>
+<body id="top">
+  <!-- ===== nav ===== -->
+  <div class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#top"><img class="brand-logo" src="assets/logo.svg" alt="">MoRoute</a>
+      <nav>
+        <a href="#video">Video</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#comparison">Comparison</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===== hero ===== -->
+  <header class="hero">
+    <h1>MoRoute: Dynamic Routing for In-Context<br>Multimodal Video Generation</h1>
+    <p class="authors">
+      <a href="#">Chong Gao</a><sup>1,2</sup>,
+      <a href="#">Zhan Peng</a><sup>2,3</sup>,
+      <a href="#">Jie Ma</a><sup>2</sup>,
+      <a href="#">Jun Liang</a><sup>2</sup>,
+      <a href="#">Guanbin Li</a><sup>1,*</sup>,
+      <a href="#">Jing Li</a><sup>2</sup>
+    </p>
+    <p class="affiliation">
+      <sup>1</sup>Sun Yat-sen University&emsp;
+      <sup>2</sup>HUJING Digital Media &amp; Entertainment Group&emsp;
+      <sup>3</sup>Huazhong University of Science and Technology
+    </p>
+    <p class="affiliation" style="font-size:0.9rem;">*Corresponding author</p>
+    <div class="btn-row">
+      <span class="btn disabled"><span class="ico">&#128220;</span> arXiv (soon)</span>
+    </div>
+  </header>
+
+  <!-- ===== demo video ===== -->
+  <section class="block" id="video">
+    <div class="inner">
+      <figure class="wide">
+        <video class="demo-video" src="assets/demo.mp4" controls playsinline preload="metadata"></video>
+        
+        <figcaption><b>MoRoute overview video.</b> A short walkthrough of the framework, supported tasks, and qualitative comparisons.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== teaser (video) ===== -->
+  <section class="block soft" id="gallery">
+    <div class="inner">
+      <div class="section-heading centered" style="text-align:center;margin-bottom:22px;">
+        <h2 class="section-title">Gallery: Unified Multimodal Video Generation</h2>
+        <p class="section-sub">One model handles text-, image-, and video-conditioned tasks. <span style="white-space:nowrap;">Hover a card to play.</span> <span class="chip chip-t">T</span> text &middot; <span class="chip chip-i">I</span> image &middot; <span class="chip chip-v">V</span> video.</p>
+      </div>
+      <div class="tgrid">
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">1</span>T2V</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Armed man walks through a desolate cornfield.</span>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task01.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">2</span>I2V</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Man strolling through a bustling market.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task02_cond1.png" alt="subject reference">
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task02.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">3</span>FLF2V</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Woman comforted with a warm embrace.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task03_cond1.png" alt="first frame"><img class="cond-img" src="assets/teaser/images/task03_cond2.png" alt="last frame">
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task03.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">4</span>MI2V</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Two men in tense conversation.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task04_cond1.png" alt="subject 1"><img class="cond-img" src="assets/teaser/images/task04_cond2.png" alt="subject 2"><img class="cond-img" src="assets/teaser/images/task04_cond3.png" alt="background">
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task04.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">5</span>Style Transfer</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Chinese ink wash painting style.</span>
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task05_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task05.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">6</span>Local Remove</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Remove the person in the maroon sweater.</span>
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task06_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task06.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">7</span>Material Change</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Bread loaf &rarr; miniature forest.</span>
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task07_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task07.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">8</span>Subtitle Edit</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Remove the subtitle from the video.</span>
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task08_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task08.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">9</span>Background Change</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Replace background with the reference scene.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task09_cond.png" alt="reference scene">
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task09_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task09.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">10</span>Local Add</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Add the wristwatch to the wrist.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task10_cond.png" alt="reference object">
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task10_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task10.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">11</span>Local Replace</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Replace the skirt with a Mamianqun.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task11_cond.png" alt="reference garment">
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task11_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task11.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+        <article class="tcard">
+          <div class="tcard-head"><span class="tnum">12</span>Character Replace</div>
+          <div class="tcard-cond">
+            <span class="chip chip-t">T</span><span class="cap">Replace the man with the reference person.</span>
+            <span class="chip chip-i">I</span><img class="cond-img" src="assets/teaser/images/task12_cond.png" alt="reference person">
+            <span class="chip chip-v">V</span><video class="cond-vid" src="assets/teaser/videos/task12_src.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+          </div>
+          <div class="tarrow">&#8595;</div>
+          <video class="tout" src="assets/teaser/videos/task12.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== abstract ===== -->
+  <section class="block" id="abstract">
+    <div class="inner narrow">
+      <h2 class="section-title">Abstract</h2>
+      <p class="lead">
+        Multimodal video generation is an increasingly important demand in practical video creation.
+        In this paper, we jointly train multiple tasks in a single unified model, allowing shared data
+        priors across all tasks. Achieving this requires strong multimodal understanding of diverse
+        conditions. However, existing methods either feed only a few fixed vision-language model (VLM)
+        layers into a video diffusion transformer (DiT), underusing the VLM's hierarchical semantics, or
+        couple the two in a Mixture-of-Transformers (MoT) trained jointly under a matched architecture,
+        precluding the reuse of separately pretrained models.
+      </p>
+      <p class="lead">
+        We present <b>MoRoute</b>, which formulates multimodal video generation as a <i>heterogeneous</i>
+        MoT: a frozen VLM and a pretrained video DiT of different architectures, connected by learned
+        routing. A lightweight <b>block-wise router</b> lets each DiT block select the VLM layer it needs,
+        forming a dynamic layer correspondence. To preserve the pixel-level details of reference images
+        and source videos, MoRoute further places these signals directly in the DiT input sequence as
+        in-context conditions. Experiments on IntelligentVBench, OpenVE-Bench, and RefVIE-Bench show that
+        MoRoute achieves state-of-the-art overall performance across video generation and editing tasks.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== method ===== -->
+  <section class="block" id="method">
+    <div class="inner">
+      <h2 class="section-title">Method</h2>
+      <p class="section-sub">A heterogeneous Mixture-of-Transformers that links a frozen VLM and a pretrained video DiT &mdash; of different architectures &mdash; through learned per-block layer routing.</p>
+      <figure class="wide framed">
+        <img src="assets/figures/overview.png" alt="Overview of MoRoute with frozen Qwen3.5, Wan2.1 DiT, and a dynamic VLM layer router.">
+        <figcaption><b>Overview of MoRoute.</b> A frozen Qwen3.5 VLM encodes multimodal conditions; a Wan2.1 DiT is the generation backbone. A block-wise dynamic layer router selects one VLM layer per DiT block via straight-through argmax, then a per-block projection maps it into the cross-attention context.</figcaption>
+      </figure>
+      <div class="cards">
+        <article class="card">
+          <span class="idx">01</span>
+          <h3>All-layer VLM features</h3>
+          <p>Hidden states from every Qwen3.5 layer are summarized into routing keys with content-masked mean pooling and a learnable layer embedding, exposing the VLM's full hierarchy instead of only its final layer.</p>
+        </article>
+        <article class="card">
+          <span class="idx">02</span>
+          <h3>Per-block dynamic routing</h3>
+          <p>Each Wan DiT block uses a learned query to select one VLM layer via straight-through argmax, guided by a scheduled Gaussian depth prior; a dedicated, non-shared projection maps it into that block's cross-attention context.</p>
+        </article>
+        <article class="card">
+          <span class="idx">03</span>
+          <h3>In-context multi-condition</h3>
+          <p>Reference images and source videos are concatenated directly into the DiT input sequence with slotted temporal RoPE, sparse attention, and dual timestep modulation &mdash; preserving pixel-level detail while handling text, image, and video conditions in one model.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== comparison ===== -->
+  <section class="block soft" id="comparison">
+    <div class="inner">
+      <h2 class="section-title">Qualitative Comparison</h2>
+      <p class="section-sub">Reference-guided generation and source-conditioned editing. Hover a case to play all clips; click an input to enlarge.</p>
+      <div class="tabs">
+        <button class="tab active" data-target="ti2v">TI2V / I2V</button>
+        <button class="tab" data-target="tv2v">TV2V</button>
+        <button class="tab" data-target="tiv2v">TIV2V</button>
+      </div>
+      <div class="panel active" id="ti2v">
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">1</span>Subject talks while a woman stands still behind him.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g1_ref0.png" alt="Subject reference"><figcaption>Reference</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g1_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g1_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g1_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g1_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">2</span>Woman speaks to the camera over a new background.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g3_ref0.png" alt="Subject"><figcaption>Subject</figcaption></figure>
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g3_ref1.png" alt="Background"><figcaption>Background</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g3_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g3_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g3_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g3_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">3</span>Man walks from porch to courtyard, stopping to talk (first &amp; last frame).</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g28_ref0.png" alt="First frame"><figcaption>First frame</figcaption></figure>
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g28_ref1.png" alt="Last frame"><figcaption>Last frame</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g28_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g28_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g28_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g28_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="tv2v">
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">1</span>Replace the background with a dynamic ancient Roman forum.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g55_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g55_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g55_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g55_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g55_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g55_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g55_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">2</span>Turn the entire bread loaf into a miniature lush forest.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g62_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g62_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g62_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g62_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g62_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g62_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g62_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">3</span>Overlay a tracked dark-green backpack onto the walking person.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g73_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g73_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g73_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g73_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g73_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g73_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g73_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="tiv2v">
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">1</span>Add the reference scarf around the person's neck.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g40_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g40_ref0.png" alt="Reference"><figcaption>Reference</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g40_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g40_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g40_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g40_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g40_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g40_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">2</span>Replace the girl's orange cloth with a Chinese Mamianqun skirt.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g42_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g42_ref0.png" alt="Reference"><figcaption>Reference</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g42_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g42_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g42_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g42_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g42_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g42_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="gcase">
+          <p class="gcase-title"><span class="gnum">3</span>Replace the background with the scene in the reference image.</p>
+          <div class="gcmp">
+            <div class="ginputs">
+            <figure class="gtile ginput"><video class="gzoom" src="assets/gallery/videos/g37_source.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Source</figcaption></figure>
+            <figure class="gtile ginput"><img class="gzoom" src="assets/gallery/images/g37_ref0.png" alt="Reference"><figcaption>Reference</figcaption></figure>
+            </div>
+            <div class="gouts">
+            <figure class="gtile"><video src="assets/gallery/videos/g37_vace.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>VACE</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g37_bernini.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Bernini</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g37_kiwi.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Kiwi-Edit</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g37_omnivideo.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>Omni-Video 2</figcaption></figure>
+            <figure class="gtile"><video src="assets/gallery/videos/g37_omniweaving.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>OmniWeaving</figcaption></figure>
+            <figure class="gtile gours"><video src="assets/gallery/videos/g37_ours.mp4#t=0.1" muted loop playsinline preload="metadata"></video><figcaption>MoRoute (Ours)</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== quantitative comparison ===== -->
+  <section class="block" id="quantitative">
+    <div class="inner">
+      <h2 class="section-title">Quantitative Comparison</h2>
+      <p class="section-sub">Strong performance across generation and editing benchmarks.</p>
+      <div class="metrics">
+        <div class="metric"><p class="name">IntelligentVBench</p><strong>4.26</strong><span>TIV2V AVG</span></div>
+        <div class="metric"><p class="name">OpenVE-Bench</p><strong>3.83</strong><span>TV2V AVG</span></div>
+        <div class="metric"><p class="name">RefVIE-Subject</p><strong>4.43</strong><span>Category AVG</span></div>
+        <div class="metric"><p class="name">RefVIE-Background</p><strong>3.78</strong><span>Category AVG</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Task Family</th>
+              <th>Benchmark</th>
+              <th>Best Baseline AVG</th>
+              <th>MoRoute AVG</th>
+              <th>Gain</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Compositional MI2V</td><td>IntelligentVBench</td><td>3.91</td><td>3.93</td><td class="gain">+0.02</td></tr>
+            <tr><td>Implicit I2V</td><td>IntelligentVBench</td><td>3.81</td><td>3.85</td><td class="gain">+0.04</td></tr>
+            <tr><td>Interpolative DI2V</td><td>IntelligentVBench</td><td>3.70</td><td>3.86</td><td class="gain">+0.16</td></tr>
+            <tr><td>TV2V editing</td><td>OpenVE-Bench</td><td>3.65</td><td>3.83</td><td class="gain">+0.18</td></tr>
+            <tr class="ours"><td>Reference subject editing</td><td>RefVIE-Bench</td><td>3.94</td><td>4.43</td><td class="gain">+0.49</td></tr>
+            <tr><td>TIV2V generation/editing</td><td>IntelligentVBench</td><td>4.04</td><td>4.26</td><td class="gain">+0.22</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== bibtex ===== -->
+  <section class="block" id="bibtex">
+    <div class="inner narrow">
+      <h2 class="section-title">BibTeX</h2>
+      <p class="section-sub">Update the venue and archive fields after submission metadata is finalized.</p>
+      <pre class="bibtex">@article{gao2026moroute,
+  title  = {MoRoute: Dynamic Routing for In-Context Multimodal Video Generation},
+  author = {Gao, Chong and Peng, Zhan and Ma, Jie and Li, Guanbin and Liang, Jun and Li, Jing},
+  year   = {2026}
+}</pre>
+    </div>
+  </section>
+
+  <footer class="site">
+    <p>&copy; 2026 MoRoute &middot; <a href="#top">Back to top</a></p>
+  </footer>
+
+  <!-- lightbox -->
+  <div id="zoom" aria-hidden="true">
+    <span class="zoom-close">&times;</span>
+    <div class="zoom-body"></div>
+  </div>
+
+  <script>
+    // gallery tabs
+    document.querySelectorAll('.tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-target');
+        document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('active'); });
+        document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById(target).classList.add('active');
+      });
+    });
+
+    // teaser: hover to play (output + condition videos)
+    document.querySelectorAll('.tcard').forEach(function (card) {
+      var vids = card.querySelectorAll('video');
+      card.addEventListener('mouseenter', function () {
+        vids.forEach(function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+      });
+      card.addEventListener('mouseleave', function () {
+        vids.forEach(function (v) { v.pause(); });
+      });
+    });
+
+    // gallery: hover a case row to play all its videos, leave to pause
+    document.querySelectorAll('.gcase').forEach(function (gc) {
+      var vids = gc.querySelectorAll('video');
+      gc.addEventListener('mouseenter', function () {
+        vids.forEach(function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+      });
+      gc.addEventListener('mouseleave', function () {
+        vids.forEach(function (v) { v.pause(); });
+      });
+    });
+
+    // input conditions: click to enlarge (lightbox)
+    (function () {
+      var zoom = document.getElementById('zoom');
+      var body = zoom.querySelector('.zoom-body');
+      function openZoom(el) {
+        body.innerHTML = '';
+        var node;
+        if (el.tagName === 'VIDEO') {
+          node = document.createElement('video');
+          node.src = el.currentSrc || el.src;
+          node.controls = true; node.autoplay = true; node.loop = true;
+          node.muted = true; node.playsInline = true;
+        } else {
+          node = document.createElement('img');
+          node.src = el.currentSrc || el.src;
+        }
+        body.appendChild(node);
+        zoom.classList.add('open');
+      }
+      function closeZoom() { zoom.classList.remove('open'); body.innerHTML = ''; }
+      document.querySelectorAll('.cond-img, .cond-vid, .gzoom').forEach(function (el) {
+        el.addEventListener('click', function (e) { e.stopPropagation(); openZoom(el); });
+      });
+      zoom.addEventListener('click', closeZoom);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+id,task_name,task_type,input_types,conditions,output
+task01,T2V,text_only,text_prompt,T2V generation
+task02,I2V,text+image,subject_ref_image,I2V with subject reference
+task03,FLF2V,text+image,first_frame+last_frame,First-last frame interpolation
+task04,MI2V,text+image,multi_subject_refs(3),Multi-subject composition
+task05,Style Transfer,text+video,style_source_video,Video style transfer
+task06,Local Remove,text+video,source_video,Local object removal
+task07,Material Change,text+video,source_video,Material/object transformation
+task08,Subtitle Edit,text+video,source_video,Subtitle removal
+task09,Background Change,text+image+video,ref_scene+source_video,Background replacement
+task10,Local Add,text+image+video,ref_object+source_video,Local object addition
+task11,Local Replace,text+image+video,ref_garment+source_video,Local garment replacement
+task12,Character Replace,text+image+video,ref_person+source_video,Character replacement
