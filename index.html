@@ -129,7 +129,7 @@
     .paired figure img { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 
     /* ---------- metrics ---------- */
-    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 30px; }
     .metric {
       background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
       padding: 20px 16px; text-align: center;
@@ -150,6 +150,11 @@
     tbody tr:last-child td { border-bottom: none; }
     tbody tr.ours td { background: var(--brand-soft); color: var(--ink); font-weight: 600; }
     .gain { color: #1f8a4c; font-weight: 600; }
+    thead th.grp, tbody td.grp { border-left: 1px solid var(--line); }
+    .sb { text-decoration: underline; text-underline-offset: 2px; }
+    tbody td.na { color: var(--muted); background: var(--bg-soft); }
+    .table-title { font-family: var(--sans); font-weight: 700; font-size: 1.02rem; margin: 30px 0 10px; color: var(--ink); }
+    .tnote { font-size: 0.82rem; color: var(--muted); margin: 12px 0 0; line-height: 1.55; }
 
     /* ---------- gallery tabs ---------- */
     .tabs { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
@@ -271,7 +276,8 @@
     </p>
     <p class="affiliation" style="font-size:0.9rem;">*Corresponding author</p>
     <div class="btn-row">
-      <span class="btn disabled"><span class="ico">&#128220;</span> arXiv (soon)</span>
+      <a class="btn" href="https://arxiv.org/abs/2607.29545" target="_blank" rel="noopener"><span class="ico">&#128220;</span> arXiv</a>
+      <a class="btn" href="https://arxiv.org/pdf/2607.29545" target="_blank" rel="noopener"><span class="ico">&#128196;</span> PDF</a>
     </div>
   </header>
 
@@ -427,22 +433,26 @@
     <div class="inner narrow">
       <h2 class="section-title">Abstract</h2>
       <p class="lead">
-        Multimodal video generation is an increasingly important demand in practical video creation.
-        In this paper, we jointly train multiple tasks in a single unified model, allowing shared data
-        priors across all tasks. Achieving this requires strong multimodal understanding of diverse
-        conditions. However, existing methods either feed only a few fixed vision-language model (VLM)
-        layers into a video diffusion transformer (DiT), underusing the VLM's hierarchical semantics, or
-        couple the two in a Mixture-of-Transformers (MoT) trained jointly under a matched architecture,
-        precluding the reuse of separately pretrained models.
+        Multimodal video generation aims to generate and edit videos conditioned on arbitrary combinations
+        of text, images, and videos within a single model, allowing diverse tasks to share complementary
+        data and generative priors. Unifying these tasks requires multimodal understanding of diverse
+        conditions, which is typically provided by a pretrained vision-language model (VLM). A key
+        challenge is how to connect the VLM's hierarchical multimodal representations with a pretrained
+        video diffusion transformer (DiT). Existing methods either inject features from only the final or
+        a few manually selected VLM layers, or jointly train architecture-matched understanding and
+        generation streams, making it difficult to reuse heterogeneous pretrained backbones.
       </p>
       <p class="lead">
-        We present <b>MoRoute</b>, which formulates multimodal video generation as a <i>heterogeneous</i>
-        MoT: a frozen VLM and a pretrained video DiT of different architectures, connected by learned
-        routing. A lightweight <b>block-wise router</b> lets each DiT block select the VLM layer it needs,
-        forming a dynamic layer correspondence. To preserve the pixel-level details of reference images
-        and source videos, MoRoute further places these signals directly in the DiT input sequence as
-        in-context conditions. Experiments on IntelligentVBench, OpenVE-Bench, and RefVIE-Bench show that
-        MoRoute achieves state-of-the-art overall performance across video generation and editing tasks.
+        We introduce <b>MoRoute</b>, a unified multimodal video generation framework that formulates a
+        frozen VLM and a pretrained video DiT with different architectures as heterogeneous experts
+        connected through dynamic layer routing. For each input, a lightweight <b>block-wise router</b>
+        enables every DiT block to select the VLM layer most relevant to its generation stage, thereby
+        learning an adaptive correspondence between multimodal understanding and video synthesis. MoRoute
+        further incorporates reference images and source videos directly into the DiT token sequence
+        through unified <b>in-context conditioning</b>, preserving fine-grained visual details across
+        diverse generation and editing tasks. Experiments on IntelligentVBench, OpenVE-Bench, and
+        RefVIE-Bench show that MoRoute consistently surpasses the best competing method on each benchmark,
+        improving the average score by 0.15, 0.18, and 0.34 on a 1&ndash;5 scale, respectively.
       </p>
     </div>
   </section>
@@ -451,26 +461,26 @@
   <section class="block" id="method">
     <div class="inner">
       <h2 class="section-title">Method</h2>
-      <p class="section-sub">A heterogeneous Mixture-of-Transformers that links a frozen VLM and a pretrained video DiT &mdash; of different architectures &mdash; through learned per-block layer routing.</p>
+      <p class="section-sub">A heterogeneous Mixture-of-Transformers that links a frozen VLM and a pretrained video DiT &mdash; of different architectures &mdash; through learned per-block layer routing. Our instantiation freezes Qwen3.5-9B (32 layers, <i>d</i>=4096) as the condition encoder and equips Wan2.1-T2V-14B (40 blocks, <i>d</i>=5120) with the router.</p>
       <figure class="wide framed">
-        <img src="assets/figures/overview.png" alt="Overview of MoRoute with frozen Qwen3.5, Wan2.1 DiT, and a dynamic VLM layer router.">
-        <figcaption><b>Overview of MoRoute.</b> A frozen Qwen3.5 VLM encodes multimodal conditions; a Wan2.1 DiT is the generation backbone. A block-wise dynamic layer router selects one VLM layer per DiT block via straight-through argmax, then a per-block projection maps it into the cross-attention context.</figcaption>
+        <img src="assets/figures/overview.png" alt="Overview of MoRoute: a frozen VLM, a video DiT, and the block-wise dynamic layer router connecting them, with the router computation detailed in the bottom panel.">
+        <figcaption><b>Overview of MoRoute.</b> A frozen VLM encodes multimodal conditions, a video DiT generates the video, and a block-wise dynamic layer router connects them. For each DiT block <i>i</i>, the router computes dot-product logits between a learnable block query and per-layer VLM keys, and selects VLM layer &#8467;<sub><i>i</i></sub> using straight-through argmax. A dedicated per-block projection MLP maps the selected hidden state into the DiT cross-attention context. The bottom panel details the router computation, from pooled VLM representations and block queries to the routing heatmap, per-block routing logits, and one-hot selections. Snowflake and flame icons denote frozen and trainable modules, respectively.</figcaption>
       </figure>
       <div class="cards">
         <article class="card">
           <span class="idx">01</span>
-          <h3>All-layer VLM features</h3>
-          <p>Hidden states from every Qwen3.5 layer are summarized into routing keys with content-masked mean pooling and a learnable layer embedding, exposing the VLM's full hierarchy instead of only its final layer.</p>
+          <h3>Omni-task video generation</h3>
+          <p>One framework covers text-, image-, and video-conditioned generation and editing. Joint multi-task training lets diverse tasks share complementary data and generative priors &mdash; a data-scarce task such as character replacement borrows real-world priors from reference-to-video generation without ever seeing a real paired sample.</p>
         </article>
         <article class="card">
           <span class="idx">02</span>
-          <h3>Per-block dynamic routing</h3>
-          <p>Each Wan DiT block uses a learned query to select one VLM layer via straight-through argmax, guided by a scheduled Gaussian depth prior; a dedicated, non-shared projection maps it into that block's cross-attention context.</p>
+          <h3>Heterogeneous MoT with dynamic routing</h3>
+          <p>The frozen VLM and the pretrained DiT are cast as heterogeneous experts in a Mixture-of-Transformers. Every VLM layer is summarized into a routing key, and a learnable per-block query selects the most relevant layer via straight-through argmax &mdash; reusing both pretrained backbones without architectural constraints.</p>
         </article>
         <article class="card">
           <span class="idx">03</span>
-          <h3>In-context multi-condition</h3>
-          <p>Reference images and source videos are concatenated directly into the DiT input sequence with slotted temporal RoPE, sparse attention, and dual timestep modulation &mdash; preserving pixel-level detail while handling text, image, and video conditions in one model.</p>
+          <h3>Unified in-context conditioning</h3>
+          <p>Reference images and source videos are concatenated directly into the DiT input sequence with slotted temporal RoPE, sparse attention, and dual timestep modulation &mdash; ensuring fine-grained visual fidelity while supporting diverse generation and editing tasks in a single model.</p>
         </article>
       </div>
     </div>
@@ -642,13 +652,73 @@
   <section class="block" id="quantitative">
     <div class="inner">
       <h2 class="section-title">Quantitative Comparison</h2>
-      <p class="section-sub">Strong performance across generation and editing benchmarks.</p>
+      <p class="section-sub">All scores are 1&ndash;5 ratings produced by Gemini-2.5-Pro under the official benchmark prompts; every baseline was re-run from its official codebase under the same protocol.</p>
       <div class="metrics">
-        <div class="metric"><p class="name">IntelligentVBench</p><strong>4.26</strong><span>TIV2V AVG</span></div>
-        <div class="metric"><p class="name">OpenVE-Bench</p><strong>3.83</strong><span>TV2V AVG</span></div>
-        <div class="metric"><p class="name">RefVIE-Subject</p><strong>4.43</strong><span>Category AVG</span></div>
-        <div class="metric"><p class="name">RefVIE-Background</p><strong>3.78</strong><span>Category AVG</span></div>
+        <div class="metric"><p class="name">IntelligentVBench</p><strong>3.98</strong><span>AVG &middot; <span class="gain">+0.15</span> over best baseline</span></div>
+        <div class="metric"><p class="name">OpenVE-Bench</p><strong>3.83</strong><span>AVG &middot; <span class="gain">+0.18</span> over best baseline</span></div>
+        <div class="metric"><p class="name">RefVIE-Bench</p><strong>4.11</strong><span>AVG &middot; <span class="gain">+0.34</span> over best baseline</span></div>
       </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">Method</th>
+              <th class="grp" colspan="4">IntelligentVBench</th>
+              <th class="grp" colspan="4">OpenVE-Bench</th>
+              <th class="grp" colspan="3">RefVIE-Bench</th>
+            </tr>
+            <tr>
+              <th class="grp">IF&uarr;</th><th>CP&uarr;</th><th>VQ&uarr;</th><th>AVG&uarr;</th>
+              <th class="grp">IC&uarr;</th><th>CD&uarr;</th><th>VQ&uarr;</th><th>AVG&uarr;</th>
+              <th class="grp">Subj.&uarr;</th><th>BG&uarr;</th><th>AVG&uarr;</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>VACE</td>
+              <td class="grp">3.16</td><td>3.07</td><td>3.23</td><td>3.15</td>
+              <td class="grp">1.52</td><td>1.52</td><td>1.52</td><td>1.52</td>
+              <td class="grp">1.00</td><td>1.40</td><td>1.20</td>
+            </tr>
+            <tr>
+              <td>Bernini</td>
+              <td class="grp">3.79</td><td>3.75</td><td>3.46</td><td>3.67</td>
+              <td class="grp sb">3.93</td><td class="sb">3.49</td><td class="sb">3.54</td><td class="sb">3.65</td>
+              <td class="grp sb">3.94</td><td class="sb">3.60</td><td class="sb">3.77</td>
+            </tr>
+            <tr>
+              <td>Kiwi-Edit<sup>&dagger;</sup></td>
+              <td class="grp na">3.89</td><td class="na">3.78</td><td class="na">3.67</td><td class="na">3.78</td>
+              <td class="grp">3.28</td><td>2.82</td><td>2.99</td><td>3.03</td>
+              <td class="grp">3.00</td><td>2.53</td><td>2.77</td>
+            </tr>
+            <tr>
+              <td>Omni-Video&nbsp;2<sup>&dagger;</sup></td>
+              <td class="grp na">3.00</td><td class="na">2.33</td><td class="na">3.22</td><td class="na">2.85</td>
+              <td class="grp">3.28</td><td>3.02</td><td>3.12</td><td>3.14</td>
+              <td class="grp">3.17</td><td>2.27</td><td>2.72</td>
+            </tr>
+            <tr>
+              <td>OmniWeaving</td>
+              <td class="grp sb">3.92</td><td class="sb">3.81</td><td class="sb">3.76</td><td class="sb">3.83</td>
+              <td class="grp">3.16</td><td>2.67</td><td>2.65</td><td>2.82</td>
+              <td class="grp">3.11</td><td>3.33</td><td>3.22</td>
+            </tr>
+            <tr class="ours">
+              <td>MoRoute (Ours)</td>
+              <td class="grp">4.08</td><td>4.02</td><td>3.84</td><td>3.98</td>
+              <td class="grp">4.07</td><td>3.66</td><td>3.76</td><td>3.83</td>
+              <td class="grp">4.43</td><td>3.78</td><td>4.11</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tnote">
+        Best results are highlighted; second best are <span class="sb">underlined</span>.
+        <sup>&dagger;</sup>Kiwi-Edit and Omni-Video&nbsp;2 do not support I2V-style generation, so their IntelligentVBench columns cover the TIV2V subset only (shaded) and are excluded from the IntelligentVBench ranking.
+        IF: Instruction Following &middot; CP: Condition Preserving &middot; IC: Instruction Compliance &middot; CD: Consistency and Detail Fidelity &middot; VQ: Visual Quality &middot; Subj./BG: subject- and background-editing category averages.
+      </p>
+      <p class="table-title">Per-task-family gains over the best competing method</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -664,12 +734,14 @@
             <tr><td>Compositional MI2V</td><td>IntelligentVBench</td><td>3.91</td><td>3.93</td><td class="gain">+0.02</td></tr>
             <tr><td>Implicit I2V</td><td>IntelligentVBench</td><td>3.81</td><td>3.85</td><td class="gain">+0.04</td></tr>
             <tr><td>Interpolative DI2V</td><td>IntelligentVBench</td><td>3.70</td><td>3.86</td><td class="gain">+0.16</td></tr>
-            <tr><td>TV2V editing</td><td>OpenVE-Bench</td><td>3.65</td><td>3.83</td><td class="gain">+0.18</td></tr>
-            <tr class="ours"><td>Reference subject editing</td><td>RefVIE-Bench</td><td>3.94</td><td>4.43</td><td class="gain">+0.49</td></tr>
             <tr><td>TIV2V generation/editing</td><td>IntelligentVBench</td><td>4.04</td><td>4.26</td><td class="gain">+0.22</td></tr>
+            <tr><td>TV2V editing</td><td>OpenVE-Bench</td><td>3.65</td><td>3.83</td><td class="gain">+0.18</td></tr>
+            <tr><td>Reference subject editing</td><td>RefVIE-Bench</td><td>3.94</td><td>4.43</td><td class="gain">+0.49</td></tr>
+            <tr><td>Reference background editing</td><td>RefVIE-Bench</td><td>3.60</td><td>3.78</td><td class="gain">+0.18</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="tnote">Per-subtask and per-editing-type breakdowns are reported in the appendix of the paper.</p>
     </div>
   </section>
 
@@ -677,11 +749,11 @@
   <section class="block" id="bibtex">
     <div class="inner narrow">
       <h2 class="section-title">BibTeX</h2>
-      <p class="section-sub">Update the venue and archive fields after submission metadata is finalized.</p>
       <pre class="bibtex">@article{gao2026moroute,
-  title  = {MoRoute: Dynamic Routing for In-Context Multimodal Video Generation},
-  author = {Gao, Chong and Ma, Jie and Peng, Zhan and Wang, Chongxiao and Wu, Haoxue and Liang, Jun and Li, Guanbin and Li, Jing},
-  year   = {2026}
+  title   = {MoRoute: Dynamic Routing for In-Context Multimodal Video Generation},
+  author  = {Gao, Chong and Ma, Jie and Peng, Zhan and Wang, Chongxiao and Wu, Haoxue and Liang, Jun and Li, Guanbin and Li, Jing},
+  journal = {arXiv preprint arXiv:2607.29545},
+  year    = {2026}
 }</pre>
     </div>
   </section>
